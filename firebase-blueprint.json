@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "ThemeConfig": {
+      "title": "ThemeConfig",
+      "description": "User color and radius customization settings",
+      "type": "object",
+      "properties": {
+        "presetId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["dark", "light"] },
+        "canvas": { "type": "string", "maxLength": 7, "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "surface": { "type": "string", "maxLength": 7, "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accent": { "type": "string", "maxLength": 7, "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "secondaryAccent": { "type": "string", "maxLength": 7, "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "radius": { "type": "string", "enum": ["sharp", "medium", "soft"] }
+      },
+      "required": ["presetId", "mode", "canvas", "surface", "accent", "secondaryAccent", "radius"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "General osu!PP Studio user preferences",
+      "type": "object",
+      "properties": {
+        "lang": { "type": "string", "enum": ["ar", "en"] },
+        "defaultLazer": { "type": "boolean" },
+        "decimals": { "type": "integer", "enum": [0, 1, 2] },
+        "previewVolume": { "type": "number" },
+        "diffColorStyle": { "type": "string", "enum": ["official", "heat", "monochrome"] },
+        "defaultMode": { "type": "string", "enum": ["", "0", "1", "2", "3"] },
+        "useUnicode": { "type": "boolean" },
+        "showStrainChart": { "type": "boolean" },
+        "showPpBreakdown": { "type": "boolean" },
+        "diffSortOrder": { "type": "string", "enum": ["asc", "desc"] }
+      },
+      "required": [
+        "lang",
+        "defaultLazer",
+        "decimals",
+        "previewVolume",
+        "diffColorStyle",
+        "defaultMode",
+        "useUnicode",
+        "showStrainChart",
+        "showPpBreakdown",
+        "diffSortOrder"
+      ]
+    },
+    "LastSession": {
+      "title": "LastSession",
+      "description": "Last opened beatmap and calculator state",
+      "type": "object",
+      "properties": {
+        "beatmapsetId": { "type": "integer" },
+        "beatmapId": { "type": "integer" },
+        "mods": { "type": "array" },
+        "clockRate": { "type": "number" },
+        "lazer": { "type": "boolean" },
+        "inputMode": { "type": "string", "enum": ["accuracy", "counts"] },
+        "accuracy": { "type": "number" },
+        "combo": { "type": "integer" },
+        "misses": { "type": "integer" }
+      },
+      "required": ["beatmapsetId", "beatmapId", "mods", "clockRate", "lazer", "inputMode", "accuracy", "combo", "misses"]
+    },
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Per-user persisted theme, settings, and last opened beatmap workspace",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "theme": { "type": "object", "$ref": "#/entities/ThemeConfig" },
+        "settings": { "type": "object", "$ref": "#/entities/AppSettings" },
+        "lastSession": { "type": "object", "$ref": "#/entities/LastSession" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "theme", "settings", "createdAt", "updatedAt"]
+    },
+    "SavedScore": {
+      "title": "SavedScore",
+      "description": "Saved personal PP calculation entry",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "beatmapsetId": { "type": "integer" },
+        "beatmapId": { "type": "integer" },
+        "title": { "type": "string", "maxLength": 240 },
+        "artist": { "type": "string", "maxLength": 240 },
+        "version": { "type": "string", "maxLength": 160 },
+        "mode": { "type": "string", "enum": ["osu", "taiko", "fruits", "mania"] },
+        "mods": { "type": "array" },
+        "clockRate": { "type": "number" },
+        "lazer": { "type": "boolean" },
+        "stars": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "combo": { "type": "integer" },
+        "maxCombo": { "type": "integer" },
+        "misses": { "type": "integer" },
+        "grade": { "type": "string", "maxLength": 8, "pattern": "^[A-Za-z]+$" },
+        "pp": { "type": "number" },
+        "ifFcPp": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "beatmapsetId",
+        "beatmapId",
+        "title",
+        "artist",
+        "version",
+        "mode",
+        "mods",
+        "clockRate",
+        "lazer",
+        "stars",
+        "accuracy",
+        "combo",
+        "maxCombo",
+        "misses",
+        "grade",
+        "pp",
+        "ifFcPp",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Stores each authenticated user's custom colors, settings, and last open beatmap session"
+    },
+    "/users/{userId}/scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/SavedScore" },
+      "description": "Stores each authenticated user's saved PP score comparisons"
+    }
+  }
+}

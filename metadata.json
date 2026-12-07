@@ -1,0 +1,6 @@
+{
+  "name": "osu!PP Studio",
+  "description": "حاسبة نقاط الأداء (PP) وخرائط osu! المرتبطة مباشرة بموقع osu.ppy.sh/beatmapsets مع تخصيص كامل للألوان والتنسيق.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

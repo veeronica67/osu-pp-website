@@ -1,0 +1,186 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidThemeConfig(theme) {
+      return theme is map
+        && theme.keys().hasAll(['presetId', 'mode', 'canvas', 'surface', 'accent', 'secondaryAccent', 'radius'])
+        && theme.keys().hasOnly(['presetId', 'mode', 'canvas', 'surface', 'accent', 'secondaryAccent', 'radius'])
+        && theme.presetId is string && theme.presetId.size() >= 1 && theme.presetId.size() <= 64
+        && theme.presetId.matches('^[a-zA-Z0-9_\\-]+$')
+        && theme.mode in ['dark', 'light']
+        && isValidHexColor(theme.canvas)
+        && isValidHexColor(theme.surface)
+        && isValidHexColor(theme.accent)
+        && isValidHexColor(theme.secondaryAccent)
+        && theme.radius in ['sharp', 'medium', 'soft'];
+    }
+
+    function isValidAppSettings(s) {
+      return s is map
+        && s.keys().hasAll([
+          'lang', 'defaultLazer', 'decimals', 'previewVolume',
+          'diffColorStyle', 'defaultMode', 'useUnicode',
+          'showStrainChart', 'showPpBreakdown', 'diffSortOrder'
+        ])
+        && s.keys().hasOnly([
+          'lang', 'defaultLazer', 'decimals', 'previewVolume',
+          'diffColorStyle', 'defaultMode', 'useUnicode',
+          'showStrainChart', 'showPpBreakdown', 'diffSortOrder'
+        ])
+        && s.lang in ['ar', 'en']
+        && s.defaultLazer is bool
+        && s.decimals in [0, 1, 2]
+        && s.previewVolume is number && s.previewVolume >= 0 && s.previewVolume <= 1
+        && s.diffColorStyle in ['official', 'heat', 'monochrome']
+        && s.defaultMode in ['', '0', '1', '2', '3']
+        && s.useUnicode is bool
+        && s.showStrainChart is bool
+        && s.showPpBreakdown is bool
+        && s.diffSortOrder in ['asc', 'desc'];
+    }
+
+    function isValidModsList(mods) {
+      return mods is list
+        && mods.size() <= 15
+        && (mods.size() == 0 || (mods[0] is string && mods[0].size() <= 8));
+    }
+
+    function isValidLastSession(ls) {
+      return ls is map
+        && ls.keys().hasAll(['beatmapsetId', 'beatmapId', 'mods', 'clockRate', 'lazer', 'inputMode', 'accuracy', 'combo', 'misses'])
+        && ls.keys().hasOnly(['beatmapsetId', 'beatmapId', 'mods', 'clockRate', 'lazer', 'inputMode', 'accuracy', 'combo', 'misses'])
+        && ls.beatmapsetId is int && ls.beatmapsetId > 0
+        && ls.beatmapId is int && ls.beatmapId > 0
+        && isValidModsList(ls.mods)
+        && ls.clockRate is number && ls.clockRate >= 0.5 && ls.clockRate <= 2.0
+        && ls.lazer is bool
+        && ls.inputMode in ['accuracy', 'counts']
+        && ls.accuracy is number && ls.accuracy >= 0 && ls.accuracy <= 100
+        && ls.combo is int && ls.combo >= 0
+        && ls.misses is int && ls.misses >= 0;
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data is map
+        && data.keys().hasAll(['uid', 'theme', 'settings', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'theme', 'settings', 'lastSession', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && isValidThemeConfig(data.theme)
+        && isValidAppSettings(data.settings)
+        && (!data.keys().hasAny(['lastSession']) || isValidLastSession(data.lastSession))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedScore(data, userId) {
+      return data is map
+        && data.keys().hasAll([
+          'uid', 'beatmapsetId', 'beatmapId', 'title', 'artist', 'version',
+          'mode', 'mods', 'clockRate', 'lazer', 'stars', 'accuracy',
+          'combo', 'maxCombo', 'misses', 'grade', 'pp', 'ifFcPp', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'beatmapsetId', 'beatmapId', 'title', 'artist', 'version',
+          'mode', 'mods', 'clockRate', 'lazer', 'stars', 'accuracy',
+          'combo', 'maxCombo', 'misses', 'grade', 'pp', 'ifFcPp', 'createdAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.beatmapsetId is int && data.beatmapsetId > 0
+        && data.beatmapId is int && data.beatmapId > 0
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 240
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 160
+        && data.mode in ['osu', 'taiko', 'fruits', 'mania']
+        && isValidModsList(data.mods)
+        && data.clockRate is number && data.clockRate >= 0.5 && data.clockRate <= 2.0
+        && data.lazer is bool
+        && data.stars is number && data.stars >= 0
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100
+        && data.combo is int && data.combo >= 0
+        && data.maxCombo is int && data.maxCombo >= 0
+        && data.misses is int && data.misses >= 0
+        && data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 8 && data.grade.matches('^[A-Za-z]+$')
+        && data.pp is number && data.pp >= 0
+        && data.ifFcPp is number && data.ifFcPp >= 0
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['settings', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastSession', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'settings', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'settings', 'lastSession', 'updatedAt'])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /scores/{scoreId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(scoreId);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(scoreId)
+          && isValidSavedScore(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(scoreId);
+      }
+    }
+  }
+}
